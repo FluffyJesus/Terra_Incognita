@@ -13,7 +13,7 @@ namespace TerraIncognita
     {
         public const string Guid = "com.terraincognita";
         public const string Name = "Terra Incognita";
-        public const string Version = "0.1.0";
+        public const string Version = "0.1.2";
 
         internal static Plugin Instance;
         internal static ManualLogSource Log;
@@ -114,7 +114,7 @@ namespace TerraIncognita
 
             WorldSeed = Config.Bind("Generation", "WorldSeed", 0,
                 "Every new game gets its own random island layout, kept in its save. This seed is used only for saves " +
-                "made before that (version 1.0 and older) and, if RandomSeedPerGame is off, for every new game. " +
+                "made before per-game layouts and, if RandomSeedPerGame is off, for every new game. " +
                 "0 = random.");
             RandomSeedPerGame = Config.Bind("Generation", "RandomSeedPerGame", true,
                 "A new random island layout for each new game (stored in the save). Off: every new game uses WorldSeed.");

@@ -235,11 +235,29 @@ namespace TerraIncognita
         {
             if (go.transform.Find("depth")) return; // prefab already has one
 
+            // Only what is shown (a switched-off renderer can report empty bounds at (0,0,0), near the player in the
+            // shifting world), and capped: a cache must never reach a neighbouring island's shallows.
             var bounds = new Bounds(go.transform.position, Vector3.zero);
-            foreach (var r in go.GetComponentsInChildren<Renderer>(true)) bounds.Encapsulate(r.bounds);
+            foreach (var r in go.GetComponentsInChildren<Renderer>(false))
+                if (r.enabled && !(r is ParticleSystemRenderer) && r.bounds.size != Vector3.zero) bounds.Encapsulate(r.bounds);
+            float terrainSize = 0f;
+            var core = new Bounds(go.transform.position, Vector3.zero);
             foreach (var t in go.GetComponentsInChildren<Terrain>(true))
-                bounds.Encapsulate(new Bounds(t.transform.position + t.terrainData.size / 2, t.terrainData.size));
+            {
+                var tb = new Bounds(t.GetPosition() + t.terrainData.size / 2, t.terrainData.size);
+                bounds.Encapsulate(tb); core.Encapsulate(tb);
+                terrainSize = Mathf.Max(terrainSize, t.terrainData.size.x, t.terrainData.size.z);
+            }
             float footprint = Mathf.Max(bounds.size.x, bounds.size.z, 100f) * 3f;
+            // never wider than the vanilla caches allow for (≤ 2 km there): 3 × the terrain square, at most 3 km
+            float cap = Mathf.Min(terrainSize > 0f ? terrainSize * 3f : 3000f, 3000f);
+            if (footprint > cap + 1f)
+            {
+                Plugin.Log.LogWarning($"{go.name}: depth cache {footprint:0} m capped to {cap:0} m");
+                footprint = cap;
+                bounds.center = core.center;                              // round the island itself
+            }
+            Plugin.Debug($"{go.name}: depth cache {footprint:0} m");
 
             var depth = new GameObject("depth");
             depth.transform.SetParent(go.transform, false);
